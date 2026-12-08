@@ -52,7 +52,7 @@ sequenceDiagram
   participant DB as Postgres
   S->>A: POST /api/rfqs/:id/bids
   A->>V: submitBid(id, quote)
-  V->>DB: BEGIN; SELECT rfq FOR UPDATE; load bids
+  V->>DB: BEGIN, SELECT rfq FOR UPDATE, load bids
   V->>E: before = rankBids(bids)
   V->>E: validateBid(quote, rfq, now, previous)
   alt invalid (closed / not lower than own bid / bad data)
@@ -63,7 +63,7 @@ sequenceDiagram
     V->>E: after = rankBids(bids + new)
     V->>E: evaluateExtension(rfq, now, before, after)
     opt in last X min AND trigger met AND close < forced
-      V->>DB: UPDATE current_close_at = min(close + Y, forced); log TIME_EXTENDED + reason
+      V->>DB: UPDATE current_close_at = min(close + Y, forced), log TIME_EXTENDED + reason
     end
     V->>DB: COMMIT
     A-->>S: 201 {rank, extension, rfq}
