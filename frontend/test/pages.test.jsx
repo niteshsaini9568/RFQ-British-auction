@@ -103,8 +103,8 @@ describe('Auction listing page', () => {
     expect(await screen.findByText('No auctions yet')).toBeTruthy();
     expect(screen.getAllByRole('link', { name: /Create RFQ/ }).every((a) => a.getAttribute('href') === '#/new')).toBe(true);
   });
-  test('shows an error when the API is down', async () => {
-    fetchMock.mockRejectedValue(new Error('Failed to fetch'));
+  test('shows real API errors (a down server keeps loading instead, see serverWakeup.test)', async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 400, json: async () => ({ error: 'Bad request' }) });
     render(<AuctionListPage />);
     expect(await screen.findByText(/Couldn’t load auctions/)).toBeTruthy();
   });
