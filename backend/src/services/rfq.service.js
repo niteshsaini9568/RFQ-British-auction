@@ -3,6 +3,7 @@ import { openDb } from '../db/client.js';
 import {
   auctionStatus, bidTotal, evaluateExtension, rankBids, validateBid, validateRfq, TRIGGER_LABELS,
 } from '../domain/auction.js';
+import { computeMetrics } from '../domain/metrics.js';
 import { NotFoundError, ValidationError } from '../utils/errors.js';
 
 const SCHEMA = readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
@@ -137,10 +138,16 @@ export async function createService({ url, dataDir, clock = () => Date.now() } =
     return { ...summarize(rfq, bids, ext, now), server_time: now, ranking: rankBids(bids), bids, activity };
   }
 
+  /** Success metrics: bids per RFQ and price improvement, extended vs non-extended auctions. */
+  async function metrics() {
+    const [rfqs, { rows: bids }] = await Promise.all([listRfqs(), db.query(`${BIDS_SQL} ORDER BY b.created_at, b.id`)]);
+    return computeMetrics(rfqs, bids);
+  }
+
   const isEmpty = async () => (await db.query('SELECT 1 FROM rfqs LIMIT 1')).rows.length === 0;
   const reset = () => db.exec('TRUNCATE activity_log, bids, suppliers, rfqs RESTART IDENTITY');
 
-  return { createRfq, submitBid, listRfqs, getRfq, isEmpty, reset, query: db.query, close: db.close };
+  return { createRfq, submitBid, listRfqs, getRfq, metrics, isEmpty, reset, query: db.query, close: db.close };
 }
 
 const fmt = (ms) => new Date(ms).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';

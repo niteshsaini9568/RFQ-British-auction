@@ -8,6 +8,7 @@ A Request for Quotation (RFQ) system with British auction bidding. Suppliers com
 - Quote submission: carrier, freight / origin / destination charges, transit time, quote validity
 - Auction listing: lowest bid, current and forced close time, status (Active / Closed / Force Closed)
 - Auction details: ranking (L1, L2, …), all bids sorted by price, configuration, and an activity log with the reason for every extension
+- Success metrics: bids per RFQ and price improvement, extended vs non-extended auctions
 
 | Deliverable | Location |
 |---|---|
@@ -28,7 +29,7 @@ A Request for Quotation (RFQ) system with British auction bidding. Suppliers com
 │   │   ├── routes/              # HTTP routes (/api/rfqs)
 │   │   ├── middleware/          # CORS, error handling
 │   │   ├── services/            # use cases: create RFQ, submit bid, listing, details
-│   │   ├── domain/              # auction rules (pure functions, no I/O)
+│   │   ├── domain/              # auction rules and success metrics (pure functions, no I/O)
 │   │   ├── db/                  # connection, schema.sql, demo seed
 │   │   └── utils/               # error types
 │   └── test/
@@ -36,7 +37,7 @@ A Request for Quotation (RFQ) system with British auction bidding. Suppliers com
 │       └── integration/         # service + database, HTTP API
 ├── frontend/
 │   ├── src/
-│   │   ├── pages/               # Auction list, Create RFQ, RFQ details
+│   │   ├── pages/               # Auction list, Create RFQ, RFQ details, Success metrics
 │   │   ├── components/          # ui/ (generic) and rfq/ (ranking, bids, bid form, activity log)
 │   │   ├── api/                 # backend client
 │   │   ├── hooks/               # polling, clock, hash routing
@@ -83,6 +84,7 @@ See `backend/.env.example` and `frontend/.env.example`.
 | POST | `/api/rfqs` | Create an RFQ |
 | GET | `/api/rfqs/:id` | RFQ details: ranking, bids, configuration, activity log |
 | POST | `/api/rfqs/:id/bids` | Submit a quote; returns the rank and any extension |
+| GET | `/api/metrics` | Success metrics: bids per RFQ and price drop, extended vs not extended |
 
 Validation errors return `400` with `{ error, errors[] }`; unknown records return `404`.
 

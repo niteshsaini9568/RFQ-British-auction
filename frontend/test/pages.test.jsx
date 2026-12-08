@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import CreateRfqPage from '../src/pages/CreateRfqPage.jsx';
 import AuctionListPage from '../src/pages/AuctionListPage.jsx';
 import RfqDetailsPage from '../src/pages/RfqDetailsPage.jsx';
+import MetricsPage from '../src/pages/MetricsPage.jsx';
 import { BidForm } from '../src/components/rfq/BidForm.jsx';
 import { validateRfqForm as validate } from '../src/utils/validateRfqForm.js';
 import App from '../src/App.jsx';
@@ -201,6 +202,25 @@ describe('Bid form', () => {
   });
 });
 
+describe('Success metrics page', () => {
+  test('compares extended and non-extended auctions, and lists each RFQ', async () => {
+    fetchMock.mockResolvedValue(ok({
+      extended: { rfqs: 1, avg_bids_per_rfq: 3, avg_price_drop_pct: 10, avg_saved_after_original_close_pct: 5.26 },
+      not_extended: { rfqs: 2, avg_bids_per_rfq: 1, avg_price_drop_pct: 2 },
+      rfqs: [{ id: 1, reference_id: 'RFQ-1', name: 'Lane 1', status: 'Closed', extended: true, extension_count: 1, bid_count: 3,
+        first_bid: 1000, lowest_bid: 900, price_drop_pct: 10, saved_after_original_close_pct: 5.26 }],
+    }));
+    render(<MetricsPage />);
+    const row = (label) => within(screen.getByText(label).closest('tr')).getAllByRole('cell').map((c) => c.textContent);
+    await screen.findByText('Average bids per RFQ');
+    expect(row('Average bids per RFQ')).toEqual(['Average bids per RFQ', '3', '1']);
+    expect(row('Average price drop (first bid → lowest bid)')).toEqual(['Average price drop (first bid → lowest bid)', '10.00%', '2.00%']);
+    expect(row('Extra saving after the original close time')[1]).toBe('5.26%');
+    expect(screen.getByRole('link', { name: 'Lane 1' }).getAttribute('href')).toBe('#/rfq/1');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/metrics');
+  });
+});
+
 describe('App routing', () => {
   test('hash routes render the right page', async () => {
     fetchMock.mockResolvedValue(ok([]));
@@ -209,7 +229,7 @@ describe('App routing', () => {
     window.location.hash = '#/new';
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(await screen.findByRole('heading', { level: 1, name: 'Create RFQ' })).toBeTruthy();
-    window.location.hash = '#/metrics'; // removed page falls back to the listing
+    window.location.hash = '#/unknown'; // unknown routes fall back to the listing
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(await screen.findByRole('heading', { name: 'British Auctions' })).toBeTruthy();
   });

@@ -72,7 +72,7 @@ describe('API', () => {
     assert.equal((await call('POST', '/rfqs/99999/bids', quote('A', 1))).status, 404);
   });
 
-  test('full flow: bid -> extension -> listing', async () => {
+  test('full flow: bid -> extension -> listing -> metrics', async () => {
     now = T - 120 * M;
     const { body: rfq } = await call('POST', '/rfqs', rfqBody());
     now = T - 30 * M;
@@ -96,6 +96,9 @@ describe('API', () => {
 
     now = T + 10 * M;
     assert.equal((await call('GET', `/rfqs/${rfq.id}`)).body.status, 'Closed');
+    const m = await call('GET', '/metrics');
+    assert.equal(m.status, 200);
+    assert.ok(m.body.rfqs.some((x) => x.id === rfq.id && x.extended && x.bid_count === 2));
   });
 
   test('concurrent bids are serialized: every bid recorded once, ranking consistent', async () => {

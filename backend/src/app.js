@@ -12,6 +12,7 @@ export function createApp(service, { corsOrigins = [] } = {}) {
 
   app.get('/api/health', (_req, res) => res.json({ ok: true, time: Date.now() }));
   app.use('/api/rfqs', rfqRoutes(service));
+  app.get('/api/metrics', async (_req, res) => res.json(await service.metrics()));
   app.use(notFound);
   app.use(errorHandler);
   return app;

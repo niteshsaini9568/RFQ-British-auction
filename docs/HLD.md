@@ -10,12 +10,16 @@
 | Better final pricing | A supplier may only **lower** their own quote; ranking is by total landed cost |
 | Hard deadline | **Forced close** caps every extension (validated in code **and** enforced by a DB `CHECK`) |
 
+**Success metrics** (`GET /api/metrics`, *Success metrics* page, computed in `domain/metrics.js`):
+- **Bids per RFQ:** average for auctions that were extended vs auctions that were not, plus the bids placed after the original close time.
+- **Final prices:** average price drop from the first bid to the lowest bid, extended vs not extended, and the extra saving won after the original close time (lowest bid at the original close → final lowest bid).
+
 ## 2. Architecture
 
 ```mermaid
 flowchart LR
   subgraph Vercel["Vercel (static hosting)"]
-    UI["React SPA<br/>listing · create RFQ · details + bid form"]
+    UI["React SPA<br/>listing · create RFQ · details + bid form · success metrics"]
   end
   UI -- "REST/JSON over HTTPS (polls every 2–3 s)<br/>VITE_API_URL" --> API
 
@@ -31,7 +35,7 @@ flowchart LR
 
 | Layer | Responsibility | Why separate |
 |---|---|---|
-| `domain/auction.js` | Pure functions: `rankBids`, `isTriggered`, `evaluateExtension`, `auctionStatus`, `validateRfq`, `validateBid` | All business rules in one place, with no I/O, so they can be tested exhaustively with fixed times |
+| `domain/auction.js`, `domain/metrics.js` | Pure functions: `rankBids`, `isTriggered`, `evaluateExtension`, `auctionStatus`, `validateRfq`, `validateBid`, `computeMetrics` | All business rules in one place, with no I/O, so they can be tested exhaustively with fixed times |
 | `services/rfq.service.js` | Reads state, calls the engine, writes bid + log + new close time in **one transaction** | Atomic bid processing; the clock is injected so whole auctions can be simulated in tests |
 | `routes/`, `middleware/`, `app.js` | HTTP mapping, CORS, error → status codes (400 / 404 / 500) | Thin; tested over real HTTP |
 | `db/` | Connection (`pg` in production, embedded PGlite locally), schema, demo seed | Same SQL everywhere; no local database server needed |

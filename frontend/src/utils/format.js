@@ -1,6 +1,7 @@
 const moneyFormat = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const money = (n) => (n == null ? '—' : `₹${moneyFormat.format(n)}`);
+export const percent = (n) => (n == null ? '—' : `${n.toFixed(2)}%`);
 
 export const dateTime = (ms) => new Date(ms).toLocaleString(undefined, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 export const dateOnly = (ymd) => new Date(`${ymd}T00:00:00`).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });

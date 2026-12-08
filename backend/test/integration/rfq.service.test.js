@@ -236,3 +236,21 @@ describe('demo data lifetime', () => {
     await demo.close();
   });
 });
+
+describe('success metrics', () => {
+  test('an extended auction is measured against a non-extended one', async () => {
+    const ext = await create();
+    at(T - 30 * M); await svc.submitBid(ext.id, quote('A', 1000));
+    at(T - 2 * M); await svc.submitBid(ext.id, quote('B', 950)); // in window -> close moves to 6:05
+    at(T + 2 * M); await svc.submitBid(ext.id, quote('A', 900)); // only possible thanks to the extension
+    at(T - 120 * M);
+    const plain = await create();
+    at(T - 30 * M); await svc.submitBid(plain.id, quote('X', 1000));
+
+    const m = await svc.metrics();
+    const e = m.rfqs.find((r) => r.id === ext.id);
+    assert.deepEqual([e.bid_count, e.bids_after_original_close, e.lowest_bid, e.saved_after_original_close_pct], [3, 1, 900, 5.26]);
+    assert.equal(m.extended.avg_bids_per_rfq, 3);
+    assert.equal(m.not_extended.avg_bids_per_rfq, 1);
+  });
+});
