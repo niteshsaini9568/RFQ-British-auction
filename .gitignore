@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Local data (embedded Postgres used in development)
+backend/pgdata/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Platform / editor / OS
+.vercel/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

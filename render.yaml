@@ -1,0 +1,25 @@
+# Render Blueprint: backend API + PostgreSQL. Render → New → Blueprint → select this repo.
+services:
+  - type: web
+    name: rfq-auction-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: rfq-auction-db
+          property: connectionString
+      - key: CORS_ORIGIN # the Vercel frontend URL, e.g. https://rfq-auction.vercel.app
+        sync: false
+
+databases:
+  - name: rfq-auction-db
+    plan: free
+    databaseName: rfq_auction
+    user: rfq_auction
