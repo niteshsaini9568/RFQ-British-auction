@@ -68,7 +68,11 @@ git push -u origin main
 - **Free Render PostgreSQL databases expire** after a limited period (see Render's current free-tier terms). Upgrade the plan, or point `DATABASE_URL` at another PostgreSQL provider (for example Neon, with `?sslmode=require` in the URL).
 - `VITE_API_URL` is built into the frontend. After changing it in Vercel, **redeploy** the frontend.
 - Vercel preview deployments get their own URLs. Add one to `CORS_ORIGIN` if you want to test a preview against the API.
-- To reset the demo data, open the Render service **Shell** and run `npm run seed`.
+- **Demo data** loads only when the database is empty. Its Active auction stays open for 23 hours from loading. To reset it (this deletes all RFQs and bids), run the seed from your computer with the database's **External Database URL** (Render → database → Connections), adding `?sslmode=require`:
+  ```bash
+  cd backend
+  DATABASE_URL="postgres://...?sslmode=require" npm run seed
+  ```
 
 ## Troubleshooting
 

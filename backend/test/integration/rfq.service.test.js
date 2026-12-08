@@ -223,3 +223,16 @@ describe('demo data', () => {
     await demo.close();
   });
 });
+
+describe('demo data lifetime', () => {
+  test('an Active and a Scheduled auction remain 22h59m after seeding', async () => {
+    const { seedDemo } = await import('../../src/db/seed.js');
+    const seededAt = Date.now();
+    let fake = null;
+    const demo = await createService({ clock: () => fake ?? seededAt + 23 * 60 * M - M });
+    await seedDemo(demo, (t) => { fake = t; });
+    const statuses = (await demo.listRfqs()).map((r) => r.status);
+    assert.ok(statuses.includes('Active') && statuses.includes('Scheduled'), statuses.join());
+    await demo.close();
+  });
+});

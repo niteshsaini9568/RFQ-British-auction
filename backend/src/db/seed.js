@@ -6,6 +6,7 @@ import { createService } from '../services/rfq.service.js';
 
 export async function seedDemo(svc, setNow) {
   const M = 60_000;
+  const H = 60 * M;
   const day = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
   const quote = (supplier_name, total, extra = {}) => ({
     supplier_name, carrier_name: `${supplier_name} Logistics`, freight_charges: total * 0.7, origin_charges: total * 0.2,
@@ -40,19 +41,19 @@ export async function seedDemo(svc, setNow) {
   await at(t1 + 31 * M, () => svc.submitBid(b.id, quote('Delta', 29000)));    // → +38
   await at(t1 + 36 * M, () => svc.submitBid(b.id, quote('Echo', 28700)));     // → +40 (capped)
 
-  // 3) Live auction: closes in 2 hours (forced close 2.5 h), X=5, Y=3, any rank change
+  // 3) Live auction: stays open for 23 hours (forced close at 24 h), X=5, Y=3, any rank change
   const d = await at(real - 30 * M, () => svc.createRfq({
     name: 'Ahmedabad → Kolkata Reefer', reference_id: 'RFQ-1003', pickup_date: day(10),
-    bid_start_at: real - 20 * M, bid_close_at: real + 120 * M, forced_close_at: real + 150 * M,
+    bid_start_at: real - 20 * M, bid_close_at: real + 23 * H, forced_close_at: real + 24 * H,
     trigger_window_minutes: 5, extension_minutes: 3, trigger_type: 'ANY_RANK_CHANGE',
   }));
   await at(real - 15 * M, () => svc.submitBid(d.id, quote('Foxtrot', 64000)));
   await at(real - 8 * M, () => svc.submitBid(d.id, quote('Golf', 63000)));
 
-  // 4) Scheduled auction
+  // 4) Scheduled auction: opens after the live one closes, so both statuses stay visible for a day
   await at(real, () => svc.createRfq({
     name: 'Delhi → Jaipur Express', reference_id: 'RFQ-1004', pickup_date: day(12),
-    bid_start_at: real + 60 * M, bid_close_at: real + 120 * M, forced_close_at: real + 150 * M,
+    bid_start_at: real + 24 * H, bid_close_at: real + 26 * H, forced_close_at: real + 27 * H,
     trigger_window_minutes: 10, extension_minutes: 5, trigger_type: 'BID_RECEIVED',
   }));
   setNow(null);
